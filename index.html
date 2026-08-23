@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Álbum Virtual del Nuevo Testamento</title>
+<style>
+/* =========================================================
+   TOKENS DE DISEÑO — Álbum escolar de estilo "manuscrito antiguo"
+   ========================================================= */
+:root{
+  --parchment:#ede1c4;
+  --parchment-dark:#dfcda0;
+  --parchment-light:#f8f1de;
+  --leather:#3b2418;
+  --leather-light:#5a3a24;
+  --ink:#2b1c12;
+  --gold:#b8892b;
+  --gold-light:#d4a94c;
+  --gold-dim:#8a6a2e;
+  --cream:#fbf7ea;
+  --shadow:0 10px 30px rgba(43,28,18,.25);
+  --radius:6px;
+  --font-display:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,'Times New Roman',serif;
+  --font-body:'Optima','Segoe UI',Verdana,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0;
+  font-family:var(--font-body);
+  color:var(--ink);
+  background:
+    radial-gradient(circle at 20% 10%, rgba(184,137,43,.06), transparent 40%),
+    radial-gradient(circle at 85% 80%, rgba(90,58,36,.08), transparent 45%),
+    var(--parchment);
+  background-attachment:fixed;
+  min-height:100vh;
+}
+/* textura sutil de papel via SVG de ruido, sin dependencias externas */
+body::before{
+  content:"";
+  position:fixed;inset:0;
+  pointer-events:none;
+  opacity:.5;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/></svg>");
+  z-index:0;
+}
+button{font-family:inherit;cursor:pointer;}
+h1,h2,h3{font-family:var(--font-display);margin:0;}
+.hidden{display:none!important;}
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:.01ms!important;transition-duration:.01ms!important;}
+}
+
+/* =========================================================
+   BARRA SUPERIOR (visible dentro del álbum)
+   ========================================================= */
+#topbar{
+  position:sticky;top:0;z-index:40;
+  display:flex;align-items:center;gap:14px;
+  padding:10px 18px;
+  background:linear-gradient(180deg, var(--leather), var(--leather-light));
+  color:var(--cream);
+  box-shadow:0 3px 10px rgba(0,0,0,.25);
+}
+#topbar button.icon-btn{
+  background:transparent;border:1px solid rgba(212,169,76,.5);
+  color:var(--gold-light);border-radius:5px;
+  padding:6px 12px;font-size:.85rem;letter-spacing:.03em;
+  transition:background .2s,transform .15s;
+}
+#topbar button.icon-btn:hover{background:rgba(212,169,76,.15);transform:translateY(-1px);}
+#progressWrap{
+  flex:1;display:flex;align-items:center;gap:10px;min-width:120px;
+}
+#progressLabel{font-size:.78rem;color:var(--gold-light);white-space:nowrap;font-variant:small-caps;letter-spacing:.05em;}
+/* la "cinta" de progreso, como el marcador de un libro */
+.ribbon-track{
+  position:relative;flex:1;height:10px;border-radius:5px;
+  background:rgba(0,0,0,.35);
+  overflow:hidden;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.5);
+}
+.ribbon-fill{
+  height:100%;
+  background:linear-gradient(90deg,#7a2d2d,var(--gold-light));
+  width:0%;
+  transition:width .5s ease;
+  border-radius:5px;
+}
+/* =========================================================
+   PORTADA
+   ========================================================= */
+#portada{
+  position:relative;z-index:1;
+  min-height:100vh;
+  display:flex;align-items:center;justify-content:center;
+  padding:40px 20px;
+}
+.cover-card{
+  position:relative;
+  max-width:620px;width:100%;
+  background:linear-gradient(160deg,var(--cream),var(--parchment-light));
+  border:2px solid var(--gold);
+  border-radius:12px;
+  padding:48px 40px 38px;
+  box-shadow:var(--shadow);
+  text-align:center;
+}
+.cover-card::before,
+.cover-card::after{
+  content:"";position:absolute;
+  width:34px;height:34px;
+  border:2px solid var(--gold);
+  opacity:.7;
+}
+.cover-card::before{top:10px;left:10px;border-right:none;border-bottom:none;}
+.cover-card::after{bottom:10px;right:10px;border-left:none;border-top:none;}
+.cover-seal{
+  width:78px;height:78px;margin:0 auto 14px;
+}
+.eyebrow{
+  font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--gold-dim);margin-bottom:10px;font-family:var(--font-body);
+}
+.cover-card h1{
+  font-size:2.15rem;color:var(--leather);line-height:1.15;
+  margin-bottom:10px;
+}
+.cover-divider{
+  width:120px;height:1px;background:var(--gold);
+  margin:18px auto;position:relative;
+}
+.cover-divider::before{
+  content:"✦";position:absolute;left:50%;top:50%;
+  transform:translate(-50%,-50%);
+  background:var(--parchment-light);color:var(--gold);
+  padding:0 8px;font-size:.8rem;
+}
+.cover-intro{
+  font-size:.92rem;line-height:1.6;color:var(--ink);
+  max-width:460px;margin:0 auto 26px;
+}
+.student-box{
+  text-align:left;
+  background:rgba(184,137,43,.08);
+  border:1px dashed var(--gold-dim);
+  border-radius:8px;
+  padding:16px 20px;margin:0 auto 28px;
+  max-width:420px;font-size:.86rem;line-height:1.9;
+}
+.student-box strong{color:var(--leather);}
+.student-box .fill{color:var(--gold-dim);}
+#startBtn{
+  background:linear-gradient(180deg,var(--leather-light),var(--leather));
+  color:var(--gold-light);
+  border:1px solid var(--gold);
+  border-radius:30px;
+  padding:13px 34px;
+  font-size:.95rem;letter-spacing:.05em;
+  font-variant:small-caps;
+  transition:transform .2s, box-shadow .2s;
+}
+#startBtn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(43,28,18,.3);}
+
+/* =========================================================
+   ÁLBUM — vista de tarjetas
+   ========================================================= */
+#album{position:relative;z-index:1;padding:26px 16px 60px;min-height:80vh;}
+
+.stage{
+  max-width:640px;margin:0 auto;
+  perspective:1400px;
+}
+.book-card{
+  position:relative;
+  background:linear-gradient(160deg,var(--cream) 0%, var(--parchment-light) 100%);
+  border:1px solid var(--parchment-dark);
+  border-radius:10px;
+  box-shadow:var(--shadow);
+  padding:30px 28px 26px;
+  transform-origin:left center;
+  animation:openBook .45s ease;
+}
+@keyframes openBook{
+  from{opacity:0;transform:rotateY(-12deg) scale(.97);}
+  to{opacity:1;transform:rotateY(0) scale(1);}
+}
+.book-card::before{
+  content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;
+  background:linear-gradient(180deg,transparent,var(--gold),transparent);
+  opacity:.6;
+}
+.card-top{display:flex;align-items:center;gap:16px;margin-bottom:6px;}
+.illuminated{
+  flex:0 0 auto;width:64px;height:64px;border-radius:50%;
+  border:2px solid var(--gold);
+  background:radial-gradient(circle at 35% 30%, var(--parchment-light), var(--accent, var(--gold-dim)) 140%);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-display);font-size:1.7rem;color:var(--cream);
+  box-shadow:0 3px 8px rgba(0,0,0,.25), inset 0 0 0 4px rgba(255,255,255,.12);
+  position:relative;
+}
+.illuminated::after{
+  content:"";position:absolute;inset:-7px;border-radius:50%;
+  border:1px solid var(--accent,var(--gold-dim));opacity:.5;
+}
+.card-title-wrap h2{font-size:1.45rem;color:var(--leather);}
+.book-number{font-size:.72rem;color:var(--gold-dim);font-variant:small-caps;}
+
+.card-motif{
+  float:right;width:60px;height:60px;margin:-6px 0 8px 12px;opacity:.9;
+}
+
+.field{margin-top:16px;}
+.field .label{
+  font-size:.7rem;text-transform:uppercase;letter-spacing:.12em;
+  color:var(--gold-dim);font-weight:bold;margin-bottom:3px;
+}
+.field .value{font-size:.9rem;line-height:1.55;color:var(--ink);}
+.feature-list{margin:4px 0 0;padding-left:18px;font-size:.88rem;line-height:1.7;color:var(--ink);}
+.fact-box{
+  margin-top:18px;
+  background:rgba(184,137,43,.09);
+  border-left:3px solid var(--accent,var(--gold));
+  padding:10px 14px;border-radius:4px;
+  font-size:.85rem;line-height:1.55;font-style:italic;color:var(--leather-light);
+}
+
+.nav-controls{
+  max-width:640px;margin:22px auto 0;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.nav-btn{
+  background:var(--leather);color:var(--gold-light);
+  border:none;border-radius:24px;padding:10px 20px;
+  font-size:.85rem;font-variant:small-caps;letter-spacing:.03em;
+  display:flex;align-items:center;gap:6px;
+  transition:transform .15s, background .15s;
+}
+.nav-btn:hover{transform:translateY(-2px);background:var(--leather-light);}
+.nav-btn:disabled{opacity:.35;cursor:default;transform:none;}
+.nav-position{font-size:.78rem;color:var(--gold-dim);font-variant:small-caps;}
+
+@media (max-width:480px){
+  .book-card{padding:22px 18px 20px;}
+  .cover-card{padding:34px 20px 28px;}
+  .cover-card h1{font-size:1.7rem;}
+  .card-motif{width:46px;height:46px;}
+  .illuminated{width:52px;height:52px;font-size:1.4rem;}
+}
+</style>
+</head>
+<body>
+
+<!-- =========================================================
+     PORTADA
+     ========================================================= -->
+<section id="portada">
+  <div class="cover-card">
+    <svg class="cover-seal" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="46" fill="none" stroke="#b8892b" stroke-width="2"/>
+      <circle cx="50" cy="50" r="38" fill="none" stroke="#b8892b" stroke-width="1" opacity=".6"/>
+      <path d="M50 20 L56 42 L80 42 L60 56 L68 78 L50 64 L32 78 L40 56 L20 42 L44 42 Z" fill="#b8892b" opacity=".85"/>
+      <circle cx="50" cy="50" r="8" fill="#fbf7ea" stroke="#7a2d2d" stroke-width="1.5"/>
+    </svg>
+    <div class="eyebrow">Tarea de Religión</div>
+    <h1>Álbum Virtual del Nuevo Testamento</h1>
+    <div class="cover-divider"></div>
+    <p class="cover-intro">
+      Álbum virtual sobre los libros del Nuevo Testamento. Aquí se puede conocer
+      un poco sobre cada libro: su autor, su tema y algunos datos importantes.
+    </p>
+    <div class="student-box">
+      <div><strong>Nombre:</strong> Fabrizio Bruges Glen</div>
+      <div><strong>Grado:</strong> 11°A</div>
+      <div><strong>Asignatura:</strong> Religión</div>
+      <div><strong>Colegio:</strong> Colegio INCA</div>
+      <div><strong>Profesora:</strong> Maria Jose</div>
+    </div>
+    <button id="startBtn">Comenzar álbum</button>
+  </div>
+</section>
+
+<!-- =========================================================
+     ÁLBUM (oculto hasta pulsar "Comenzar álbum")
+     ========================================================= -->
+<div id="album" class="hidden">
+
+  <div id="topbar">
+    <button class="icon-btn" id="homeBtn">⌂ Inicio</button>
+    <div id="progressWrap">
+      <span id="progressLabel">0 / 27</span>
+      <div class="ribbon-track"><div class="ribbon-fill" id="ribbonFill"></div></div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div id="cardHost"></div>
+  </div>
+
+  <div class="nav-controls">
+    <button class="nav-btn" id="prevBtn">← Anterior</button>
+    <span class="nav-position" id="navPosition"></span>
+    <button class="nav-btn" id="nextBtn">Siguiente →</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   DATOS DE LOS 27 LIBROS
+   -- Para modificar la información, edita únicamente este arreglo --
+   c = categoría | a = autor | t = tema principal
+   f = características (lista) | d = dato interesante
+   ========================================================= */
+const CATEGORIES = {
+  "Evangelios":      {accent:"#7a2d2d", motif:"book"},
+  "Historia":        {accent:"#4a5d3a", motif:"road"},
+  "Cartas de Pablo":  {accent:"#a67c27", motif:"scroll"},
+  "Cartas Generales": {accent:"#3a4a5d", motif:"letter"},
+  "Profecía":        {accent:"#5a3a5d", motif:"eye"}
+};
+
+const BOOKS = [
+{n:"Mateo",c:"Evangelios",a:"Tradicionalmente atribuido al apóstol Mateo (Leví), recaudador de impuestos.",
+ t:"Presenta a Jesús como el Mesías prometido y rey de los judíos, cumplidor de las profecías del Antiguo Testamento.",
+ f:["Comienza con la genealogía de Jesús","Contiene el Sermón del Monte","Repite la frase «para que se cumpliera lo dicho»","Dirigido principalmente a un público judío"],
+ d:"Es el único evangelio que narra la visita de los magos de oriente al niño Jesús."},
+{n:"Marcos",c:"Evangelios",a:"Tradicionalmente atribuido a Juan Marcos, colaborador de Pedro.",
+ t:"Presenta a Jesús como el Siervo que actúa con poder, mostrando su obra de forma dinámica.",
+ f:["Es el evangelio más breve de los cuatro","Usa con frecuencia la palabra «inmediatamente»","Se centra más en las acciones que en los discursos de Jesús","Dirigido a un público romano"],
+ d:"Se considera el evangelio más antiguo, posiblemente escrito antes que Mateo y Lucas."},
+{n:"Lucas",c:"Evangelios",a:"Tradicionalmente atribuido a Lucas, médico y compañero de viajes de Pablo.",
+ t:"Presenta a Jesús como el Salvador de toda la humanidad, con especial atención a los más necesitados.",
+ f:["Incluye relatos únicos como la parábola del hijo pródigo","Resalta el papel de las mujeres en el relato","Escrito con estilo cuidado, como una obra histórica","Dirigido a un destinatario llamado Teófilo"],
+ d:"El mismo autor escribió después el libro de Hechos, como segunda parte de su obra."},
+{n:"Juan",c:"Evangelios",a:"Tradicionalmente atribuido al apóstol Juan.",
+ t:"Presenta a Jesús como el Hijo de Dios eterno, enfatizando su divinidad.",
+ f:["Abre con un prólogo teológico: «En el principio era el Verbo»","Organiza el relato en torno a siete señales o milagros","Incluye los conocidos discursos «Yo soy»","Tiene un estilo distinto al de los otros tres evangelios"],
+ d:"Cerca del 90% de su contenido no aparece en ninguno de los otros tres evangelios."},
+
+{n:"Hechos de los Apóstoles",c:"Historia",a:"Tradicionalmente atribuido a Lucas.",
+ t:"Narra el nacimiento y la expansión de la iglesia cristiana después de la resurrección de Jesús.",
+ f:["Relata la llegada del Espíritu Santo en Pentecostés","Describe los viajes misioneros de Pablo","Narra la conversión de Saulo, quien luego sería Pablo","Muestra la expansión del cristianismo desde Jerusalén hasta Roma"],
+ d:"Es el único libro histórico del Nuevo Testamento y abarca cerca de 30 años de historia."},
+
+{n:"Romanos",c:"Cartas de Pablo",a:"El apóstol Pablo.",
+ t:"Explica de manera ordenada la doctrina de la salvación por medio de la fe.",
+ f:["Es la carta más extensa y doctrinal de Pablo","Explica conceptos como el pecado, la gracia y la justificación","Fue escrita a una iglesia que Pablo aún no había visitado"],
+ d:"Se considera una de las exposiciones más completas del evangelio en toda la Biblia."},
+{n:"1 Corintios",c:"Cartas de Pablo",a:"El apóstol Pablo.",
+ t:"Corrige problemas de división, conducta y orden dentro de la iglesia de Corinto.",
+ f:["Aborda las divisiones internas de la comunidad","Enseña sobre los dones espirituales","Incluye el conocido capítulo sobre el amor (cap. 13)","Responde preguntas concretas planteadas por la iglesia"],
+ d:"Contiene uno de los pasajes más citados de toda la Biblia: el «himno al amor»."},
+{n:"2 Corintios",c:"Cartas de Pablo",a:"El apóstol Pablo.",
+ t:"Defiende la autoridad apostólica de Pablo y busca la reconciliación con la iglesia.",
+ f:["Es una carta muy personal y emotiva","Habla abiertamente de las dificultades que Pablo enfrentó","Anima a la generosidad para ayudar a otras iglesias"],
+ d:"Es una de las cartas más autobiográficas de Pablo, pues revela detalles de sus penurias como misionero."},
+{n:"Gálatas",c:"Cartas de Pablo",a:"El apóstol Pablo.",
+ t:"Defiende la salvación por la fe frente a quienes exigían seguir la ley judía.",
+ f:["Rechaza la idea de que la circuncisión fuera necesaria para salvarse","Enfatiza la libertad que da la fe en Cristo","Presenta el llamado «fruto del Espíritu»"],
+ d:"Es una de las cartas de tono más firme de Pablo, escrita con evidente urgencia."},
+{n:"Efesios",c:"Cartas de Pablo",a:"El apóstol Pablo.",
+ t:"Explica la unidad de la iglesia como un solo cuerpo y ofrece consejos prácticos para la vida cristiana.",
+ f:["Describe a la iglesia como un cuerpo con Cristo por cabeza","Enseña sobre la llamada «armadura de Dios»","Combina teología profunda con consejos para la familia"],
+ d:"Fue escrita mientras Pablo estaba en prisión, por lo que se le llama una «carta de la cárcel»."},
+{n:"Filipenses",c:"Cartas de Pablo",a:"El apóstol Pablo.",
+ t:"Expresa gratitud a la iglesia de Filipos y anima a vivir con alegría incluso en la dificultad.",
+ f:["Es una carta llena de gozo, pese a escribirse desde la cárcel","Incluye un himno sobre la humildad de Cristo","Agradece el apoyo económico de la iglesia de Filipos"],
+ d:"La palabra «gozo» o «alegría» aparece con mucha frecuencia, a pesar del contexto de prisión."},
+{n:"Colosenses",c:"Cartas de Pablo",a:"El apóstol Pablo.",
+ t:"Afirma la supremacía de Cristo frente a ideas filosóficas que circulaban en Colosas.",
+ f:["Enfatiza que Cristo es supremo sobre toda la creación","Corrige enseñanzas filosóficas erróneas de la época","Da instrucciones para la vida familiar y laboral"],
+ d:"Tiene fuertes semejanzas con la carta a los Efesios, por lo que suelen estudiarse juntas."},
+{n:"1 Tesalonicenses",c:"Cartas de Pablo",a:"El apóstol Pablo.",
+ t:"Anima a una iglesia joven y responde dudas sobre el regreso de Cristo.",
+ f:["Podría ser una de las cartas más antiguas de Pablo","Aborda la esperanza del regreso de Cristo","Anima a llevar una vida de santidad y trabajo constante"],
+ d:"Algunos estudiosos la consideran el primer libro escrito de todo el Nuevo Testamento."},
+{n:"2 Tesalonicenses",c:"Cartas de Pablo",a:"El apóstol Pablo.",
+ t:"Aclara ideas equivocadas sobre el regreso de Cristo y anima a mantener el orden en la comunidad.",
+ f:["Corrige la idea de que el día del Señor ya había llegado","Anima a seguir trabajando en lugar de esperar de forma pasiva","Refuerza la esperanza cristiana"],
+ d:"Fue escrita poco después de la primera carta, para corregir confusiones que esta había generado."},
+{n:"1 Timoteo",c:"Cartas de Pablo",a:"El apóstol Pablo.",
+ t:"Da instrucciones pastorales a Timoteo para guiar el liderazgo de la iglesia.",
+ f:["Establece cualidades para los líderes de la iglesia","Da consejos sobre la sana doctrina","Incluye instrucciones sobre el orden en la adoración"],
+ d:"Pertenece al grupo de las llamadas «cartas pastorales», junto con 2 Timoteo y Tito."},
+{n:"2 Timoteo",c:"Cartas de Pablo",a:"El apóstol Pablo.",
+ t:"Es una carta de aliento y despedida final a su discípulo Timoteo.",
+ f:["Se considera el último escrito de Pablo antes de morir","Anima a Timoteo a mantenerse firme en la fe","Incluye la conocida frase «he peleado la buena batalla»"],
+ d:"Se cree que fue la última carta escrita por Pablo, poco antes de su muerte en Roma."},
+{n:"Tito",c:"Cartas de Pablo",a:"El apóstol Pablo.",
+ t:"Da instrucciones para organizar la iglesia en la isla de Creta.",
+ f:["Establece requisitos para nombrar líderes en la iglesia","Enseña sobre la sana doctrina y las buenas obras","Es una de las cartas pastorales más breves"],
+ d:"Tito era un colaborador griego de Pablo, encargado de organizar las iglesias de Creta."},
+{n:"Filemón",c:"Cartas de Pablo",a:"El apóstol Pablo.",
+ t:"Pablo intercede por Onésimo, un esclavo fugitivo, ante su dueño Filemón.",
+ f:["Es la carta más corta de Pablo","Trata un caso personal y específico","Pide que Onésimo sea recibido como hermano y no como esclavo"],
+ d:"Es la única carta de Pablo dedicada principalmente a un asunto privado entre dos personas."},
+
+{n:"Hebreos",c:"Cartas Generales",a:"Autor desconocido; se han propuesto varios candidatos sin que exista consenso.",
+ t:"Demuestra la superioridad de Cristo sobre el sistema y los sacrificios del Antiguo Testamento.",
+ f:["Compara a Cristo con los sacerdotes y sacrificios antiguos","Contiene el capítulo 11, llamado el «salón de la fe»","Anima a perseverar en la fe cristiana"],
+ d:"Es el único libro del Nuevo Testamento cuyo autor no se conoce con certeza."},
+{n:"Santiago",c:"Cartas Generales",a:"Tradicionalmente atribuido a Santiago, hermano de Jesús.",
+ t:"Enseña que la fe verdadera se demuestra por medio de las obras.",
+ f:["Es muy práctico, con consejos para la vida diaria","Enfatiza la relación entre la fe y las obras","Habla sobre el control de la lengua y la paciencia"],
+ d:"Por su estilo directo, suele compararse con los libros de sabiduría del Antiguo Testamento."},
+{n:"1 Pedro",c:"Cartas Generales",a:"Tradicionalmente atribuido al apóstol Pedro.",
+ t:"Anima a los cristianos a perseverar frente a la persecución y el sufrimiento.",
+ f:["Escrita para creyentes que enfrentaban dificultades","Anima a mantener la esperanza en medio del sufrimiento","Usa el ejemplo de Cristo como modelo a seguir"],
+ d:"Según el texto fue escrita desde «Babilonia», posiblemente un nombre simbólico para Roma."},
+{n:"2 Pedro",c:"Cartas Generales",a:"Tradicionalmente atribuido al apóstol Pedro.",
+ t:"Advierte contra los falsos maestros y anima a esperar el regreso de Cristo.",
+ f:["Advierte sobre la aparición de falsos maestros","Anima a crecer en el conocimiento cristiano","Habla del día del Señor y del fin de los tiempos"],
+ d:"Se considera la última carta escrita por Pedro antes de su muerte."},
+{n:"1 Juan",c:"Cartas Generales",a:"Tradicionalmente atribuido al apóstol Juan.",
+ t:"Enseña sobre el amor, la comunión con Dios y la seguridad de la salvación.",
+ f:["Insiste de forma constante en el amor entre los creyentes","Ayuda a distinguir la verdad del error","Ofrece criterios para tener certeza de la fe"],
+ d:"En esta carta aparece la conocida frase «Dios es amor»."},
+{n:"2 Juan",c:"Cartas Generales",a:"Tradicionalmente atribuido al apóstol Juan.",
+ t:"Advierte sobre falsos maestros y anima a permanecer en la verdad y en el amor.",
+ f:["Es una de las cartas más breves del Nuevo Testamento","Dirigida a «la señora elegida», posiblemente una iglesia","Advierte sobre quienes niegan a Cristo"],
+ d:"Junto con 3 Juan, es una de las dos cartas más cortas de toda la Biblia."},
+{n:"3 Juan",c:"Cartas Generales",a:"Tradicionalmente atribuido al apóstol Juan.",
+ t:"Elogia la hospitalidad de Gayo y corrige la actitud de Diótrefes.",
+ f:["Es una carta personal dirigida a un individuo llamado Gayo","Elogia la hospitalidad hacia los misioneros","Corrige el comportamiento orgulloso de un líder local"],
+ d:"Es el libro más corto de toda la Biblia en número de palabras en su idioma original."},
+{n:"Judas",c:"Cartas Generales",a:"Tradicionalmente atribuido a Judas, hermano de Santiago.",
+ t:"Advierte contra falsos maestros que se habían infiltrado en la iglesia.",
+ f:["Es una carta breve y muy directa","Usa referencias del Antiguo Testamento como advertencia","Termina con una doxología muy conocida"],
+ d:"Es poco común entre los libros del Nuevo Testamento por citar un pasaje del libro de Enoc."},
+
+{n:"Apocalipsis",c:"Profecía",a:"Tradicionalmente atribuido al apóstol Juan.",
+ t:"Revela visiones simbólicas sobre el triunfo final de Cristo y el fin de los tiempos.",
+ f:["Está lleno de simbolismo y lenguaje profético","Incluye cartas dirigidas a siete iglesias de Asia Menor","Describe visiones sobre el cielo, el mal y la victoria final de Dios"],
+ d:"Es el único libro completamente profético del Nuevo Testamento y cierra el canon bíblico."}
+];
+
+BOOKS.forEach((b,i)=>{ b.id=i; b.l=b.n.replace(/^\d+\s/,"")[0].toUpperCase(); });
+
+/* =========================================================
+   ICONOS SVG por categoría (motivo decorativo de la tarjeta)
+   ========================================================= */
+function motifSVG(type, color){
+  const c = color;
+  switch(type){
+    case "book":
+      return `<svg viewBox="0 0 64 64"><path d="M8 12c8-4 16-2 24 2v34c-8-4-16-6-24-2V12z" fill="none" stroke="${c}" stroke-width="2.2"/><path d="M56 12c-8-4-16-2-24 2v34c8-4 16-6 24-2V12z" fill="none" stroke="${c}" stroke-width="2.2"/><line x1="32" y1="14" x2="32" y2="48" stroke="${c}" stroke-width="1.4" opacity=".5"/></svg>`;
+    case "road":
+      return `<svg viewBox="0 0 64 64"><path d="M12 56 L26 8 L38 8 L52 56" fill="none" stroke="${c}" stroke-width="2.2"/><line x1="32" y1="18" x2="30" y2="30" stroke="${c}" stroke-width="2"/><line x1="31" y1="38" x2="29" y2="50" stroke="${c}" stroke-width="2"/></svg>`;
+    case "scroll":
+      return `<svg viewBox="0 0 64 64"><rect x="14" y="10" width="36" height="44" rx="3" fill="none" stroke="${c}" stroke-width="2.2"/><circle cx="14" cy="10" r="5" fill="none" stroke="${c}" stroke-width="2"/><circle cx="14" cy="54" r="5" fill="none" stroke="${c}" stroke-width="2"/><line x1="22" y1="22" x2="42" y2="22" stroke="${c}" stroke-width="1.6" opacity=".6"/><line x1="22" y1="30" x2="42" y2="30" stroke="${c}" stroke-width="1.6" opacity=".6"/><line x1="22" y1="38" x2="36" y2="38" stroke="${c}" stroke-width="1.6" opacity=".6"/></svg>`;
+    case "letter":
+      return `<svg viewBox="0 0 64 64"><rect x="8" y="16" width="48" height="34" rx="3" fill="none" stroke="${c}" stroke-width="2.2"/><path d="M8 18 L32 38 L56 18" fill="none" stroke="${c}" stroke-width="2.2"/></svg>`;
+    case "eye":
+      return `<svg viewBox="0 0 64 64"><path d="M6 32c8-14 44-14 52 0-8 14-44 14-52 0Z" fill="none" stroke="${c}" stroke-width="2.2"/><circle cx="32" cy="32" r="8" fill="none" stroke="${c}" stroke-width="2.2"/><path d="M32 4 L34 12 L30 12 Z" fill="${c}"/></svg>`;
+    default: return "";
+  }
+}
+
+/* =========================================================
+   ESTADO Y RENDERIZADO
+   ========================================================= */
+let currentIndex = 0;
+
+const albumEl = document.getElementById("album");
+const portadaEl = document.getElementById("portada");
+const cardHost = document.getElementById("cardHost");
+const progressLabel = document.getElementById("progressLabel");
+const ribbonFill = document.getElementById("ribbonFill");
+const navPosition = document.getElementById("navPosition");
+const prevBtn = document.getElementById("prevBtn");
+const nextBtn = document.getElementById("nextBtn");
+
+function renderCard(){
+  const b = BOOKS[currentIndex];
+  const cat = CATEGORIES[b.c]; // solo se usa para el color y el ícono decorativo de la tarjeta
+  const pos = currentIndex+1;
+
+  cardHost.innerHTML = `
+    <article class="book-card" style="--accent:${cat.accent}">
+      <div class="card-motif">${motifSVG(cat.motif, cat.accent)}</div>
+      <div class="card-top">
+        <div class="illuminated" style="--accent:${cat.accent}">${b.l}</div>
+        <div class="card-title-wrap">
+          <h2>${b.n}</h2>
+          <div class="book-number">Libro ${pos} de 27 del Nuevo Testamento</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label">Autor o posible autor</div>
+        <div class="value">${b.a}</div>
+      </div>
+      <div class="field">
+        <div class="label">Tema principal</div>
+        <div class="value">${b.t}</div>
+      </div>
+      <div class="field">
+        <div class="label">Características principales</div>
+        <ul class="feature-list">${b.f.map(x=>`<li>${x}</li>`).join("")}</ul>
+      </div>
+      <div class="fact-box" style="--accent:${cat.accent}">✦ Dato interesante: ${b.d}</div>
+    </article>
+  `;
+
+  navPosition.textContent = `${pos} / 27`;
+  progressLabel.textContent = `${pos} / 27`;
+  ribbonFill.style.width = (pos/27*100)+"%";
+  prevBtn.disabled = currentIndex===0;
+  nextBtn.disabled = currentIndex===BOOKS.length-1;
+}
+
+prevBtn.addEventListener("click", ()=>{ if(currentIndex>0){currentIndex--; renderCard();} });
+nextBtn.addEventListener("click", ()=>{ if(currentIndex<BOOKS.length-1){currentIndex++; renderCard();} });
+document.addEventListener("keydown", e=>{
+  if(albumEl.classList.contains("hidden")) return;
+  if(e.key==="ArrowRight") nextBtn.click();
+  if(e.key==="ArrowLeft") prevBtn.click();
+});
+
+/* =========================================================
+   NAVEGACIÓN PRINCIPAL: portada / álbum
+   ========================================================= */
+document.getElementById("startBtn").addEventListener("click", ()=>{
+  portadaEl.classList.add("hidden");
+  albumEl.classList.remove("hidden");
+  currentIndex = 0;
+  renderCard();
+  window.scrollTo(0,0);
+});
+document.getElementById("homeBtn").addEventListener("click", ()=>{
+  albumEl.classList.add("hidden");
+  portadaEl.classList.remove("hidden");
+  window.scrollTo(0,0);
+});
+</script>
+</body>
+</html>
